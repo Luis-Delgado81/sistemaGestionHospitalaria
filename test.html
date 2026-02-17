@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Hospital System - Login/Logout</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.0/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="src/css/main.css">
+    <style>
+        .test-section {
+            background: #f8f9fa;
+            border-left: 4px solid #0d6efd;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+        }
+        .test-pass { color: #198754; font-weight: bold; }
+        .test-fail { color: #dc3545; font-weight: bold; }
+        .test-info { color: #0d6efd; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <!-- Div principal de la app -->
+    <div id="app"></div>
+
+    <!-- Modal para mostrar resultados de pruebas -->
+    <div class="modal fade" id="testResultsModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Resultados de Pruebas</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="testResults"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts en orden correcto -->
+    <script src="src/js/config.js"></script>
+    <script src="src/js/utils/storage.js"></script>
+    <script src="src/js/utils/validators.js"></script>
+    <script src="src/js/utils/dom-helpers.js"></script>
+    <script src="src/js/modules/auth.js"></script>
+    <script src="src/js/modules/users.js"></script>
+    <script src="src/js/modules/doctors.js"></script>
+    <script src="src/js/modules/doctor-availability.js"></script>
+    <script src="src/js/modules/patients.js"></script>
+    <script src="src/js/modules/appointments.js"></script>
+    <script src="src/js/modules/dashboard.js"></script>
+    <script src="src/js/modules/database-init.js"></script>
+    <script src="src/js/app.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        /**
+         * SUITE DE PRUEBAS - LOGIN/LOGOUT
+         */
+        const TestSuite = (() => {
+            const results = [];
+
+            const addResult = (testName, passed, details = '') => {
+                results.push({
+                    name: testName,
+                    passed,
+                    details
+                });
+                const status = passed ? '✅ PASS' : '❌ FAIL';
+                console.log(`${status}: ${testName}`);
+                if (details) console.log(`  → ${details}`);
+            };
+
+            const runTests = () => {
+                console.log('\n🧪 INICIANDO SUITE DE PRUEBAS...\n');
+
+                // Test 1: Autenticación inicial
+                test1_InitialAuthentication();
+
+                // Test 2: Validadores
+                test2_Validators();
+
+                // Test 3: Login con credenciales válidas
+                test3_ValidLogin();
+
+                // Test 4: Login con credenciales inválidas
+                test4_InvalidLogin();
+
+                // Test 5: Logout
+                test5_Logout();
+
+                // Mostrar resultados
+                showResults();
+            };
+
+            const test1_InitialAuthentication = () => {
+                const isAuth = AuthModule.isAuthenticated();
+                const user = AuthModule.getCurrentUser();
+                
+                addResult(
+                    'Autenticación Inicial',
+                    !isAuth && user === null,
+                    `Usuario actual: ${user ? user.email : 'ninguno'}`
+                );
+            };
+
+            const test2_Validators = () => {
+                // Test email validator
+                const validEmail = Validators.email('test@example.com');
+                addResult(
+                    'Validador Email (válido)',
+                    validEmail === true,
+                    'test@example.com debería ser válido'
+                );
+
+                const invalidEmail = Validators.email('invalid');
+                addResult(
+                    'Validador Email (inválido)',
+                    invalidEmail === false,
+                    'invalid debería ser inválido'
+                );
+
+                // Test password validator
+                const validPass = Validators.password('test123');
+                addResult(
+                    'Validador Contraseña (válida)',
+                    validPass === true,
+                    'test123 (6 caracteres) debería ser válida'
+                );
+
+                const invalidPass = Validators.password('123');
+                addResult(
+                    'Validador Contraseña (inválida)',
+                    invalidPass === false,
+                    '123 (3 caracteres) débería ser inválida'
+                );
+            };
+
+            const test3_ValidLogin = () => {
+                // Logout primero
+                AuthModule.logout();
+
+                // Login con admin
+                const user = AuthModule.login('admin@hospital.com', 'admin123');
+                const isAuth = AuthModule.isAuthenticated();
+                const currentUser = AuthModule.getCurrentUser();
+
+                addResult(
+                    'Login Exitoso (Admin)',
+                    user !== null && isAuth && currentUser.role === 'admin',
+                    `Usuario: ${user?.name}, Rol: ${user?.role}`
+                );
+
+                // Logout
+                AuthModule.logout();
+
+                // Login con doctor
+                const doctorUser = AuthModule.login('juan@hospital.com', 'doctor123');
+                const isDoctorAuth = AuthModule.isAuthenticated();
+                const currentDoctor = AuthModule.getCurrentUser();
+
+                addResult(
+                    'Login Exitoso (Doctor)',
+                    doctorUser !== null && isDoctorAuth && currentDoctor.role === 'doctor',
+                    `Usuario: ${doctorUser?.name}, Rol: ${doctorUser?.role}`
+                );
+
+                // Logout
+                AuthModule.logout();
+
+                // Login con paciente
+                const patientUser = AuthModule.login('carlos@email.com', 'paciente123');
+                const isPatientAuth = AuthModule.isAuthenticated();
+                const currentPatient = AuthModule.getCurrentUser();
+
+                addResult(
+                    'Login Exitoso (Paciente)',
+                    patientUser !== null && isPatientAuth && currentPatient.role === 'patient',
+                    `Usuario: ${patientUser?.name}, Rol: ${patientUser?.role}`
+                );
+
+                // Logout final
+                AuthModule.logout();
+            };
+
+            const test4_InvalidLogin = () => {
+                // Email inválido
+                const invalidEmail = AuthModule.login('invalid-email', 'password123');
+                addResult(
+                    'Login Fallido (Email inválido)',
+                    invalidEmail === null,
+                    'Email inválido debería rechazar login'
+                );
+
+                // Contraseña inválida
+                const invalidPass = AuthModule.login('admin@hospital.com', 'wrong');
+                addResult(
+                    'Login Fallido (Contraseña inválida)',
+                    invalidPass === null,
+                    'Contraseña incorrecta debería rechazar login'
+                );
+
+                // Credenciales incorrectas
+                const wrongCreds = AuthModule.login('admin@hospital.com', 'wrongpass123');
+                addResult(
+                    'Login Fallido (Credenciales incorrectas)',
+                    wrongCreds === null,
+                    'Usuario inexistente debería rechazar login'
+                );
+            };
+
+            const test5_Logout = () => {
+                console.log('\n🔄 Probando flujo Login → Logout...\n');
+
+                // Login
+                const user = AuthModule.login('admin@hospital.com', 'admin123');
+                const isAuthAfterLogin = AuthModule.isAuthenticated();
+                
+                addResult(
+                    'Estado después de Login',
+                    isAuthAfterLogin === true && user !== null,
+                    'Usuario debe estar autenticado'
+                );
+
+                // Logout
+                AuthModule.logout();
+                const isAuthAfterLogout = AuthModule.isAuthenticated();
+                const currentUser = AuthModule.getCurrentUser();
+
+                addResult(
+                    'Estado después de Logout',
+                    isAuthAfterLogout === false && currentUser === null,
+                    'Usuario debe estar desautenticado'
+                );
+
+                // Verificar que no hay datos en sesión
+                const storedUser = StorageManager.get('currentUser');
+                addResult(
+                    'Limpieza de Sesión',
+                    storedUser === undefined || storedUser === null,
+                    'sessionStorage debe estar limpio después de logout'
+                );
+            };
+
+            const showResults = () => {
+                console.log('\n\n═══════════════════════════════════════════════════');
+                console.log('📊 RESUMEN DE PRUEBAS');
+                console.log('═══════════════════════════════════════════════════\n');
+
+                let passed = 0;
+                let failed = 0;
+
+                results.forEach((result, index) => {
+                    if (result.passed) {
+                        console.log(`✅ ${index + 1}. ${result.name}`);
+                        passed++;
+                    } else {
+                        console.log(`❌ ${index + 1}. ${result.name}`);
+                        failed++;
+                    }
+                    if (result.details) {
+                        console.log(`   → ${result.details}`);
+                    }
+                });
+
+                console.log('\n───────────────────────────────────────────────────');
+                console.log(`Total: ${results.length} | Pasadas: ${passed} | Fallidas: ${failed}`);
+                console.log('═══════════════════════════════════════════════════\n');
+
+                // Mostrar en modal
+                const resultsHTML = `
+                    <div class="test-section">
+                        <h5>📊 Resumen</h5>
+                        <p>
+                            <span class="test-info">Total Pruebas: ${results.length}</span> | 
+                            <span class="test-pass">Pasadas: ${passed}</span> | 
+                            <span class="test-fail">Fallidas: ${failed}</span>
+                        </p>
+                    </div>
+                    ${results.map((result, i) => `
+                        <div class="test-section">
+                            <h6>${result.passed ? '✅' : '❌'} ${i + 1}. ${result.name}</h6>
+                            ${result.details ? `<p class="mb-0"><small>${result.details}</small></p>` : ''}
+                        </div>
+                    `).join('')}
+                    <div class="alert ${failed === 0 ? 'alert-success' : 'alert-warning'} mt-3">
+                        <strong>${failed === 0 ? '✅ TODAS LAS PRUEBAS PASARON' : '⚠️ ALGUNAS PRUEBAS FALLARON'}</strong>
+                    </div>
+                `;
+
+                DOMHelpers.byId('testResults').innerHTML = resultsHTML;
+
+                // Mostrar modal
+                const modal = new bootstrap.Modal(DOMHelpers.byId('testResultsModal'));
+                modal.show();
+            };
+
+            return {
+                run: runTests
+            };
+        })();
+
+        /**
+         * EJECUTAR PRUEBAS CUANDO EL DOM ESTÁ LISTO
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('🟢 DOM Ready - Inicializando aplicación...\n');
+            
+            // Iniciar app
+            App.init();
+            
+            // Esperar un poco para que se complete la inicialización
+            setTimeout(() => {
+                console.log('\n✅ Aplicación inicializada correctamente\n');
+                TestSuite.run();
+            }, 500);
+        });
+    </script>
+</body>
+</html>

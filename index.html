@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Gestión Hospitalaria</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.0/font/bootstrap-icons.min.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <link rel="stylesheet" href="src/css/main.css">
+</head>
+<body>
+    <div id="app"></div>
+
+    <!-- Módulos principales en orden de dependencia -->
+    <script src="src/js/config.js"></script>
+    <script src="src/js/utils/storage.js"></script>
+    <script src="src/js/utils/validators.js"></script>
+    <script src="src/js/utils/dom-helpers.js"></script>
+    <script src="src/js/modules/auth.js"></script>
+    <script src="src/js/modules/users.js"></script>
+    <script src="src/js/modules/doctors.js"></script>
+    <script src="src/js/modules/doctor-availability.js"></script>
+    <script src="src/js/modules/patients.js"></script>
+    <script src="src/js/modules/appointments.js"></script>
+    <script src="src/js/modules/dashboard.js"></script>
+    <script src="src/js/modules/database-init.js"></script>
+    <script src="src/js/app.js"></script>
+
+    <!-- Bootstrap 5 JS (Bundle incluye Popper) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
